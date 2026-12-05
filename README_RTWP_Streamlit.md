@@ -35,12 +35,14 @@ will create an Excel workbook for download.
 
 ## Processing behaviour
 
-1. Finds the `RTWP (dBm)` section and reads only its rows.
-2. Ignores the other report sections, including VSWR, RSSI and ETP.
-3. Excludes carriers that have PHYANT rows but no ANT1..ANT4 rows.
-4. Applies the supplied single-module, dual-module and partial-port mapping rules.
-5. Leaves invalid or missing measurement values blank.
-6. Calculates diversity as max(valid branches) - min(valid branches). If all
+1. Accepts sectioned CSV rows with different widths, padding shorter rows such
+   as single-cell section titles to the widest row.
+2. Finds the `RTWP (dBm)` section and reads only its rows.
+3. Ignores the other report sections, including VSWR, RSSI and ETP.
+4. Excludes carriers that have PHYANT rows but no ANT1..ANT4 rows.
+5. Applies the supplied single-module, dual-module and partial-port mapping rules.
+6. Leaves invalid or missing measurement values blank.
+7. Calculates diversity as max(valid branches) - min(valid branches). If all
    branches are blank at a timestamp, diversity is written as `0` to match the
    reference workbook convention.
 

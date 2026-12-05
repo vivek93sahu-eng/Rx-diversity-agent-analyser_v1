@@ -18,6 +18,8 @@ labels, including its ``RWTP`` spelling:
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import math
 import re
 from collections import OrderedDict
@@ -72,28 +74,28 @@ def validate_float(value: Any) -> Optional[float]:
 
 
 def read_input_csv(source: Union[str, Path, BinaryIO]) -> pd.DataFrame:
-    """Read a sectioned CSV as strings so labels and invalid values are preserved."""
-    try:
-        return pd.read_csv(
-            source,
-            header=None,
-            dtype=str,
-            keep_default_na=False,
-            encoding="utf-8-sig",
-            engine="python",
-        )
-    except UnicodeDecodeError:
-        # Some network-element exports are encoded as Windows-1252.
-        if hasattr(source, "seek"):
-            source.seek(0)
-        return pd.read_csv(
-            source,
-            header=None,
-            dtype=str,
-            keep_default_na=False,
-            encoding="cp1252",
-            engine="python",
-        )
+    """Read a sectioned CSV, padding shorter section rows to the widest row."""
+    raw_data = (
+        Path(source).read_bytes()
+        if isinstance(source, (str, Path))
+        else source.read()
+    )
+    if isinstance(raw_data, bytes):
+        try:
+            text = raw_data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            # Some network-element exports are encoded as Windows-1252.
+            text = raw_data.decode("cp1252")
+    else:
+        text = raw_data
+
+    rows = list(csv.reader(io.StringIO(text, newline="")))
+    column_count = max((len(row) for row in rows), default=0)
+    padded_rows = [
+        row + [""] * (column_count - len(row))
+        for row in rows
+    ]
+    return pd.DataFrame(padded_rows, dtype=str)
 
 
 def _is_rtwp_section_title(row: Sequence[Any]) -> bool:
